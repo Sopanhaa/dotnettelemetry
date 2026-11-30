@@ -93,7 +93,7 @@ Stop the server with `Ctrl+C`, then stop the monitoring services:
 docker compose down
 ```
 
-## Phase 3 – Logging
+## Logging
 
 `ILogger<T>` is the built-in .NET interface for writing application logs. The server injects `ILogger<ProductServiceImpl>` into the product service.
 
@@ -105,7 +105,7 @@ docker compose down
 
 Logging uses structured properties, console output, and original exception details. Existing gRPC responses remain unchanged.
 
-## Phase 4 – Distributed Tracing
+## Distributed Tracing
 
 A **trace** represents one request, and a **span** represents one operation within that trace.
 
@@ -133,7 +133,7 @@ Inspect the Trace ID, Span ID, Parent Span ID, operation name, attributes, statu
 
 The console client is not instrumented, so traces begin at the gRPC server.
 
-## Phase 5 – Metrics
+## Metrics
 
 Metrics are numerical measurements collected over time. Unlike traces, which follow individual requests, metrics show totals, current values, and distributions.
 
@@ -241,7 +241,7 @@ To create another panel, open **Dashboards → New dashboard → Add visualizati
 - **Docker port is already allocated:** Run `docker ps` to find the container using the port.
 - **No traces in Jaeger:** Confirm Jaeger is running and run the client again.
 
-## Phase 6 – Learn and Test Logs
+## Learn and Test Logs
 
 ### Where Logs Are Written
 
