@@ -1,4 +1,4 @@
-# dotnettelemetry
+# dotnet.telemetry
 
 A .NET 10 gRPC project demonstrating logging with `ILogger<T>`, distributed tracing with OpenTelemetry and Jaeger, and metrics with OpenTelemetry, Prometheus, and Grafana.
 
