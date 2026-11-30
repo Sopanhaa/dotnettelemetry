@@ -1,0 +1,2 @@
+obj/Debug/net10.0/Products.cs \
+obj/Debug/net10.0/ProductsGrpc.cs: ../GrpcObservabilityDemo.Server/Protos/products.proto
