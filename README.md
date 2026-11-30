@@ -81,7 +81,7 @@ When finished, stop the server with `Ctrl+C`, then run:
 docker compose down
 ```
 
-## Phase 3 – Logging
+## Logging
 
 `ILogger<T>` is the built-in .NET interface for writing application logs. The server injects `ILogger<ProductServiceImpl>` into the product service to record requests and results.
 
@@ -98,7 +98,7 @@ docker compose down
 - Exception details and stack traces.
 - Existing gRPC responses remain unchanged.
 
-## Phase 4 – Distributed Tracing
+## Distributed Tracing
 
 Distributed tracing shows how operations are connected and how long each operation takes. A **trace** represents one request, and a **span** represents one operation within that trace.
 
