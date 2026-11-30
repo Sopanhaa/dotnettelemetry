@@ -1,4 +1,4 @@
-# dotnet.telemetry
+# dotnettelemetry
 
 A .NET 10 gRPC project demonstrating logging with `ILogger<T>`, distributed tracing with OpenTelemetry and Jaeger, and metrics with OpenTelemetry, Prometheus, and Grafana.
 
@@ -240,6 +240,66 @@ To create another panel, open **Dashboards → New dashboard → Add visualizati
 - **Grafana cannot query Prometheus:** Confirm the data source URL is `http://prometheus:9090`, not `localhost`.
 - **Docker port is already allocated:** Run `docker ps` to find the container using the port.
 - **No traces in Jaeger:** Confirm Jaeger is running and run the client again.
+
+## Phase 6 – Learn and Test Logs
+
+### Where Logs Are Written
+
+The gRPC server runs directly on the host with `dotnet run`. Its `ILogger<T>` messages are written to the server terminal by the default .NET Console Logger. They are not written by the Jaeger, Prometheus, or Grafana containers.
+
+### Log Levels
+
+| Level | Use |
+|---|---|
+| Trace | Very detailed internal execution information. |
+| Debug | Details useful while debugging, such as variable values. |
+| Information | Normal events, such as a product request or successful result. |
+| Warning | An unexpected but handled situation, such as a missing product. |
+| Error | An operation failure or unexpected exception. |
+| Critical | A serious failure that may make the service unavailable. |
+
+This project currently uses Information, Warning, and Error.
+
+### Test Application Logs
+
+Run the server in one terminal:
+
+```bash
+dotnet run --project GrpcObservabilityDemo.Server
+```
+
+Run the client in another terminal:
+
+```bash
+dotnet run --project GrpcObservabilityDemo.Client
+```
+
+The client tests ID `1`, `ListProducts`, and missing ID `99`. A missing product is a handled business result: the server logs a Warning and returns `NOT_FOUND`.
+
+To test an unhandled missing request, temporarily change the `selectedProduct` request ID from `1` to `99` in `GrpcObservabilityDemo.Client/Program.cs`. The client stops with an unhandled `RpcException` because this call is outside its `try` block. Restore ID `1` after the test.
+
+Example server output:
+
+```text
+info: GrpcObservabilityDemo.Server.Services.ProductServiceImpl[0]
+      GetProduct request received for product 1
+info: GrpcObservabilityDemo.Server.Services.ProductServiceImpl[0]
+      Product 1 found: Keyboard
+warn: GrpcObservabilityDemo.Server.Services.ProductServiceImpl[0]
+      Product 99 was not found
+```
+
+### Docker Container Logs
+
+Use these commands to inspect the monitoring containers:
+
+```bash
+docker compose ps
+docker compose logs
+docker compose logs -f
+```
+
+`docker compose ps` lists container status. `docker compose logs` shows collected container logs, and `-f` follows new output. These commands show Jaeger, Prometheus, and Grafana logs, not the host-running gRPC server logs. Press `Ctrl+C` to stop following logs.
 
 ## Scope
 
