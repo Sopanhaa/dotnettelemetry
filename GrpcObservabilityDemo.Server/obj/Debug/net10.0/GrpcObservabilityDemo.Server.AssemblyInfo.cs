@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GrpcObservabilityDemo.Server")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0f8f7ed441acb4b186b908d99a27842641391f5b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2aa4ed64b3d1606b44bf75bb2dae1d9444d6fe70")]
 [assembly: System.Reflection.AssemblyProductAttribute("GrpcObservabilityDemo.Server")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GrpcObservabilityDemo.Server")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

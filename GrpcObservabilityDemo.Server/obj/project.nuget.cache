@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "xDCeNwfloek=",
+  "dgSpecHash": "qqyHzArAZpI=",
   "success": true,
   "projectFilePath": "/home/sopanha/Documents/ntx/dotnettelemetry/GrpcObservabilityDemo.Server/GrpcObservabilityDemo.Server.csproj",
   "expectedPackageFiles": [
@@ -12,7 +12,14 @@
     "/home/sopanha/.nuget/packages/grpc.net.client/2.64.0/grpc.net.client.2.64.0.nupkg.sha512",
     "/home/sopanha/.nuget/packages/grpc.net.clientfactory/2.64.0/grpc.net.clientfactory.2.64.0.nupkg.sha512",
     "/home/sopanha/.nuget/packages/grpc.net.common/2.64.0/grpc.net.common.2.64.0.nupkg.sha512",
-    "/home/sopanha/.nuget/packages/grpc.tools/2.64.0/grpc.tools.2.64.0.nupkg.sha512"
+    "/home/sopanha/.nuget/packages/grpc.tools/2.64.0/grpc.tools.2.64.0.nupkg.sha512",
+    "/home/sopanha/.nuget/packages/opentelemetry/1.21.0/opentelemetry.1.21.0.nupkg.sha512",
+    "/home/sopanha/.nuget/packages/opentelemetry.api/1.21.0/opentelemetry.api.1.21.0.nupkg.sha512",
+    "/home/sopanha/.nuget/packages/opentelemetry.api.providerbuilderextensions/1.21.0/opentelemetry.api.providerbuilderextensions.1.21.0.nupkg.sha512",
+    "/home/sopanha/.nuget/packages/opentelemetry.exporter.opentelemetryprotocol/1.21.0/opentelemetry.exporter.opentelemetryprotocol.1.21.0.nupkg.sha512",
+    "/home/sopanha/.nuget/packages/opentelemetry.extensions.hosting/1.21.0/opentelemetry.extensions.hosting.1.21.0.nupkg.sha512",
+    "/home/sopanha/.nuget/packages/opentelemetry.instrumentation.aspnetcore/1.21.0/opentelemetry.instrumentation.aspnetcore.1.21.0.nupkg.sha512",
+    "/home/sopanha/.nuget/packages/system.diagnostics.diagnosticsource/11.0.0/system.diagnostics.diagnosticsource.11.0.0.nupkg.sha512"
   ],
   "logs": []
 }

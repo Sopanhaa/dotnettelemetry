@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Grpc.Core;
 using GrpcObservabilityDemo.Contracts;
 
@@ -5,6 +6,10 @@ namespace GrpcObservabilityDemo.Server.Services;
 
 public sealed class ProductServiceImpl : ProductService.ProductServiceBase
 {
+    public const string ActivitySourceName = "GrpcObservabilityDemo.Server.ProductService";
+
+    private static readonly ActivitySource ActivitySource = new(ActivitySourceName);
+
     private static readonly ProductReply[] Products =
     [
         new() { Id = 1, Name = "Keyboard", Price = 35.50 },
@@ -23,6 +28,9 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
         GetProductRequest request,
         ServerCallContext context)
     {
+        using var activity = ActivitySource.StartActivity("ProductService.GetProduct");
+        activity?.SetTag("product.id", request.Id);
+
         try
         {
             _logger.LogInformation(
@@ -33,6 +41,9 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
 
             if (product is null)
             {
+                activity?.SetTag("product.found", false);
+                activity?.SetStatus(ActivityStatusCode.Error, "Product not found");
+
                 _logger.LogWarning(
                     "Product {ProductId} was not found",
                     request.Id);
@@ -40,6 +51,9 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
                 throw new RpcException(
                     new Status(StatusCode.NotFound, $"Product with ID {request.Id} was not found."));
             }
+
+            activity?.SetTag("product.found", true);
+            activity?.SetStatus(ActivityStatusCode.Ok);
 
             _logger.LogInformation(
                 "Product {ProductId} found: {ProductName}",
@@ -50,6 +64,9 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
         }
         catch (Exception exception) when (exception is not RpcException)
         {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            activity?.AddException(exception);
+
             _logger.LogError(
                 exception,
                 "Unexpected error while getting product {ProductId}",
@@ -62,12 +79,17 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
         ListProductsRequest request,
         ServerCallContext context)
     {
+        using var activity = ActivitySource.StartActivity("ProductService.ListProducts");
+
         try
         {
             _logger.LogInformation("ListProducts request received");
 
             var reply = new ProductListReply();
             reply.Products.AddRange(Products);
+
+            activity?.SetTag("product.count", reply.Products.Count);
+            activity?.SetStatus(ActivityStatusCode.Ok);
 
             _logger.LogInformation(
                 "ListProducts returning {ProductCount} products",
@@ -77,6 +99,9 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
         }
         catch (Exception exception)
         {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            activity?.AddException(exception);
+
             _logger.LogError(exception, "Unexpected error while listing products");
             throw;
         }
