@@ -1,4 +1,4 @@
-# GrpcObservabilityDemo
+# dotnettelemetry
 
 A small ASP.NET Core gRPC server and console client built with .NET 10. This is Phase 2 of the observability demo and contains only the gRPC communication; OpenTelemetry, metrics, and Jaeger are intentionally not included.
 
