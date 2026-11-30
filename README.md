@@ -1,6 +1,6 @@
 # dotnettelemetry
 
-A .NET 10 gRPC project demonstrating application logging with `ILogger<T>` and distributed tracing with OpenTelemetry and Jaeger.
+A .NET 10 gRPC project demonstrating logging with `ILogger<T>`, distributed tracing with OpenTelemetry and Jaeger, and metrics with OpenTelemetry, Prometheus, and Grafana.
 
 ## Prerequisites
 
@@ -12,8 +12,15 @@ A .NET 10 gRPC project demonstrating application logging with `ILogger<T>` and d
 ```text
 dotnettelemetry/
 ├── docker-compose.yml
+├── prometheus.yml
+├── grafana/
+│   ├── dashboards/product-service.json
+│   └── provisioning/
+│       ├── dashboards/dashboards.yml
+│       └── datasources/prometheus.yml
 ├── GrpcObservabilityDemo.sln
 ├── GrpcObservabilityDemo.Server/
+│   ├── Metrics/ProductServiceMetrics.cs
 │   ├── Protos/products.proto
 │   ├── Services/ProductServiceImpl.cs
 │   ├── Program.cs
@@ -35,19 +42,18 @@ dotnet restore
 dotnet build
 ```
 
-### 2. Start Jaeger
+### 2. Start Monitoring Services
 
 ```bash
 docker compose up -d
-```
-
-Check that Jaeger is running:
-
-```bash
 docker compose ps
 ```
 
-The Jaeger UI is available at `http://localhost:16686`.
+This starts Jaeger, Prometheus, and Grafana:
+
+- Jaeger: `http://localhost:16686`
+- Prometheus: `http://localhost:9090`
+- Grafana: `http://localhost:3000`
 
 ### 3. Run the Server
 
@@ -55,7 +61,13 @@ The Jaeger UI is available at `http://localhost:16686`.
 dotnet run --project GrpcObservabilityDemo.Server
 ```
 
-The gRPC server listens at `http://localhost:5000` and exports traces to Jaeger at `http://localhost:4317`.
+The server exposes:
+
+- gRPC over HTTP/2 at `http://localhost:5000`
+- Prometheus metrics over HTTP/1.1 at `http://localhost:5001/metrics`
+- Trace export to Jaeger at `http://localhost:4317`
+
+A separate metrics port keeps the existing HTTP/2-only gRPC endpoint unchanged.
 
 ### 4. Run the Client
 
@@ -68,22 +80,22 @@ dotnet run --project GrpcObservabilityDemo.Client
 The client tests:
 
 - Listing all products.
-- Getting product ID `1`.
+- Getting product ID `1` successfully.
 - Handling missing product ID `99` with `NOT_FOUND`.
 
-Run the client again to create additional traces.
+Run the client several times to generate more logs, traces, and metric measurements.
 
-### 5. Stop Jaeger
+### 5. Stop the Application
 
-When finished, stop the server with `Ctrl+C`, then run:
+Stop the server with `Ctrl+C`, then stop the monitoring services:
 
 ```bash
 docker compose down
 ```
 
-## Logging
+## Phase 3 – Logging
 
-`ILogger<T>` is the built-in .NET interface for writing application logs. The server injects `ILogger<ProductServiceImpl>` into the product service to record requests and results.
+`ILogger<T>` is the built-in .NET interface for writing application logs. The server injects `ILogger<ProductServiceImpl>` into the product service.
 
 | Log Level | Purpose |
 |---|---|
@@ -91,80 +103,144 @@ docker compose down
 | Warning | Records missing product IDs. |
 | Error | Records unexpected exceptions. |
 
-**Key features:**
+Logging uses structured properties, console output, and original exception details. Existing gRPC responses remain unchanged.
 
-- Structured logging with named properties.
-- Console output for local debugging.
-- Exception details and stack traces.
-- Existing gRPC responses remain unchanged.
+## Phase 4 – Distributed Tracing
 
-## Distributed Tracing
+A **trace** represents one request, and a **span** represents one operation within that trace.
 
-Distributed tracing shows how operations are connected and how long each operation takes. A **trace** represents one request, and a **span** represents one operation within that trace.
+- **OpenTelemetry** creates and exports traces.
+- **ActivitySource** is the named factory for custom activities.
+- **Activity** represents a running span and records its timing, attributes, status, and parent.
+- **OTLP Exporter** sends completed spans to Jaeger using the OpenTelemetry Protocol.
+- **Jaeger** stores traces and displays them in a web UI.
 
-### OpenTelemetry
+The server registers the service name `GrpcObservabilityDemo.Server` and the custom source `GrpcObservabilityDemo.Server.ProductService`.
 
-OpenTelemetry provides the APIs, SDK, and instrumentation used to create and export traces. In this project, ASP.NET Core instrumentation creates a span for each incoming gRPC request.
-
-The server is registered in `Program.cs` with the service name `GrpcObservabilityDemo.Server`.
-
-### ActivitySource and Activity
-
-`ActivitySource` is a named factory for creating custom activities. The Product Service uses the source name:
-
-```text
-GrpcObservabilityDemo.Server.ProductService
-```
-
-An `Activity` represents a span while an operation is running. The service creates these custom activities:
-
-| Activity | Important attributes | Status |
+| Custom activity | Attributes | Status |
 |---|---|---|
 | `ProductService.GetProduct` | `product.id`, `product.found` | `OK` when found; `ERROR` when missing |
-| `ProductService.ListProducts` | `product.count` | `OK` when completed successfully |
+| `ProductService.ListProducts` | `product.count` | `OK` when completed |
 
-Each custom activity becomes a child of the incoming gRPC server activity. Disposing an activity completes the span and records its duration. Unexpected exceptions are also attached to the activity.
+### View Traces in Jaeger
 
-### OTLP Exporter
-
-The **OTLP Exporter** sends completed spans from the application to a tracing backend using the OpenTelemetry Protocol.
-
-The server exports to `http://localhost:4317`. This address works because the server runs on the host and Docker publishes Jaeger's OTLP gRPC port to the host.
-
-### Jaeger
-
-Jaeger receives and stores traces, then displays them in a web UI. Docker Compose runs Jaeger with these ports:
-
-| Port | Purpose |
-|---:|---|
-| `16686` | Jaeger UI |
-| `4317` | OTLP gRPC receiver |
-| `4318` | OTLP HTTP receiver |
-
-The default local setup uses in-memory storage, so traces are removed when the Jaeger container is recreated.
-
-If Docker reports that a port is already allocated, run `docker ps` to check for another Jaeger instance using the same ports.
-
-### View Traces
-
-1. Start Jaeger, the server, and the client using the commands above.
+1. Run the server and client.
 2. Open `http://localhost:16686`.
-3. In **Search**, select the service `GrpcObservabilityDemo.Server`.
-4. Click **Find Traces**.
-5. Open a trace to inspect its timeline and spans.
+3. Select service `GrpcObservabilityDemo.Server`.
+4. Click **Find Traces** and open a trace.
 
-For each trace, you can inspect:
+Inspect the Trace ID, Span ID, Parent Span ID, operation name, attributes, status, and duration. The custom activity appears as a child of the incoming gRPC server span.
 
-- **Trace ID:** Identifies all spans belonging to one request.
-- **Span ID:** Identifies one operation.
-- **Parent Span ID:** Connects a custom activity to its incoming gRPC request.
-- **Operation name:** For example, `ProductService.GetProduct`.
-- **Attributes:** Product ID, found result, or product count.
-- **Status:** `OK` or `ERROR`.
-- **Duration:** The time taken by the operation.
+The console client is not instrumented, so traces begin at the gRPC server.
 
-The console client is not instrumented in this phase. Traces begin at the gRPC server; client-to-server trace propagation and multi-service tracing are not demonstrated.
+## Phase 5 – Metrics
+
+Metrics are numerical measurements collected over time. Unlike traces, which follow individual requests, metrics show totals, current values, and distributions.
+
+### Metrics Instruments
+
+The server uses `System.Diagnostics.Metrics` and a singleton `ProductServiceMetrics` class. Its `Meter` groups the custom instruments under `GrpcObservabilityDemo.Server.ProductService`.
+
+| Instrument | Purpose | Example |
+|---|---|---|
+| **Counter** | Counts events; values only increase. | Total, successful, and failed requests |
+| **Histogram** | Records the distribution of measurements. | Request duration in milliseconds |
+| **ObservableGauge** | Reports the current value when collected. | Currently active requests |
+
+Each request increments the total counter when it starts. When it finishes, a `finally` block records its outcome and duration, then decrements the active count. `Interlocked` and `Volatile` keep active request tracking thread-safe.
+
+Only low-cardinality labels are used: `rpc.method` and `request.status`. Product IDs and Trace IDs are not metric labels.
+
+### Exported Custom Metrics
+
+| Prometheus metric | Meaning |
+|---|---|
+| `product_service_requests_total` | Requests started, labeled by RPC method |
+| `product_service_request_results_total` | Completed requests, labeled by method and `success` or `failure` |
+| `product_service_request_duration_milliseconds_*` | Duration histogram buckets, sum, and count |
+| `product_service_requests_active` | Current active requests |
+
+The OpenTelemetry Metrics pipeline also enables ASP.NET Core and .NET runtime instrumentation. Runtime metrics include:
+
+- `dotnet_process_cpu_time_seconds_total`
+- `dotnet_process_memory_working_set_bytes`
+- `dotnet_gc_collections_total`
+- `dotnet_thread_pool_thread_count`
+
+The Prometheus exporter exposes these measurements at `/metrics`; it does not store them.
+
+### Prometheus
+
+Prometheus scrapes the server's metrics endpoint every five seconds and stores the collected time series.
+
+`prometheus.yml` uses this target:
+
+```text
+host.docker.internal:5001
+```
+
+`host.docker.internal` allows the Prometheus container to reach the server running on the host. The scrape target is configured in `docker-compose.yml` and `prometheus.yml`.
+
+To verify Prometheus:
+
+1. Start the server and run the client.
+2. Open `http://localhost:9090`.
+3. Open **Status → Targets** and confirm `grpc-observability-demo` is **UP**.
+4. Use **Query** to run an example:
+
+```promql
+sum(product_service_requests_total)
+```
+
+```promql
+sum(product_service_request_results_total{request_status="success"})
+```
+
+```promql
+sum(product_service_request_results_total{request_status="failure"})
+```
+
+```promql
+product_service_requests_active
+```
+
+```promql
+histogram_quantile(0.95, sum by (le, rpc_method) (rate(product_service_request_duration_milliseconds_bucket[5m])))
+```
+
+```promql
+dotnet_process_memory_working_set_bytes
+```
+
+### Grafana
+
+Grafana queries Prometheus and displays metrics as dashboard panels. Docker Compose automatically provisions:
+
+- A Prometheus data source using `http://prometheus:9090`.
+- The **Product Service Overview** dashboard in the **GrpcObservabilityDemo** folder.
+
+Open `http://localhost:3000` and sign in with the default local credentials `admin` / `admin`. Open **Dashboards → GrpcObservabilityDemo → Product Service Overview**.
+
+The dashboard contains:
+
+1. Total gRPC requests.
+2. Successful requests.
+3. Failed requests.
+4. Request duration (p95).
+5. Active requests.
+6. .NET working set memory.
+
+To create another panel, open **Dashboards → New dashboard → Add visualization**, select **Prometheus**, enter a query, and click **Apply**.
+
+### Troubleshooting
+
+- **Prometheus target is down:** Confirm the server is running and `http://localhost:5001/metrics` returns metrics.
+- **No custom metrics:** Run the client and wait at least one five-second scrape interval.
+- **No active requests after the client exits:** This is expected; the gauge returns to zero when requests finish.
+- **Grafana cannot query Prometheus:** Confirm the data source URL is `http://prometheus:9090`, not `localhost`.
+- **Docker port is already allocated:** Run `docker ps` to find the container using the port.
+- **No traces in Jaeger:** Confirm Jaeger is running and run the client again.
 
 ## Scope
 
-The project currently demonstrates logging and distributed tracing. Metrics and Phase 5 are not implemented.
+The project demonstrates logs, traces, and metrics while preserving the original gRPC behavior. No Dockerfile or database is used.

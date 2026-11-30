@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Grpc.Core;
 using GrpcObservabilityDemo.Contracts;
+using GrpcObservabilityDemo.Server.Metrics;
 
 namespace GrpcObservabilityDemo.Server.Services;
 
@@ -18,10 +19,14 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
     ];
 
     private readonly ILogger<ProductServiceImpl> _logger;
+    private readonly ProductServiceMetrics _metrics;
 
-    public ProductServiceImpl(ILogger<ProductServiceImpl> logger)
+    public ProductServiceImpl(
+        ILogger<ProductServiceImpl> logger,
+        ProductServiceMetrics metrics)
     {
         _logger = logger;
+        _metrics = metrics;
     }
 
     public override Task<ProductReply> GetProduct(
@@ -30,6 +35,11 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
     {
         using var activity = ActivitySource.StartActivity("ProductService.GetProduct");
         activity?.SetTag("product.id", request.Id);
+
+        const string rpcMethod = "GetProduct";
+        var requestStatus = "failure";
+        var startTimestamp = Stopwatch.GetTimestamp();
+        _metrics.RequestStarted(rpcMethod);
 
         try
         {
@@ -60,6 +70,7 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
                 product.Id,
                 product.Name);
 
+            requestStatus = "success";
             return Task.FromResult(product);
         }
         catch (Exception exception) when (exception is not RpcException)
@@ -73,6 +84,13 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
                 request.Id);
             throw;
         }
+        finally
+        {
+            _metrics.RequestCompleted(
+                rpcMethod,
+                requestStatus,
+                Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds);
+        }
     }
 
     public override Task<ProductListReply> ListProducts(
@@ -80,6 +98,11 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
         ServerCallContext context)
     {
         using var activity = ActivitySource.StartActivity("ProductService.ListProducts");
+
+        const string rpcMethod = "ListProducts";
+        var requestStatus = "failure";
+        var startTimestamp = Stopwatch.GetTimestamp();
+        _metrics.RequestStarted(rpcMethod);
 
         try
         {
@@ -95,6 +118,7 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
                 "ListProducts returning {ProductCount} products",
                 reply.Products.Count);
 
+            requestStatus = "success";
             return Task.FromResult(reply);
         }
         catch (Exception exception)
@@ -104,6 +128,13 @@ public sealed class ProductServiceImpl : ProductService.ProductServiceBase
 
             _logger.LogError(exception, "Unexpected error while listing products");
             throw;
+        }
+        finally
+        {
+            _metrics.RequestCompleted(
+                rpcMethod,
+                requestStatus,
+                Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds);
         }
     }
 }
