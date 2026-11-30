@@ -72,3 +72,4 @@
 /home/sopanha/Documents/ntx/dotnettelemetry/GrpcObservabilityDemo.Server/obj/Debug/net10.0/GrpcObservabilityDemo.Server.pdb
 /home/sopanha/Documents/ntx/dotnettelemetry/GrpcObservabilityDemo.Server/obj/Debug/net10.0/GrpcObservabilityDemo.Server.genruntimeconfig.cache
 /home/sopanha/Documents/ntx/dotnettelemetry/GrpcObservabilityDemo.Server/obj/Debug/net10.0/ref/GrpcObservabilityDemo.Server.dll
+/home/sopanha/Documents/ntx/dotnettelemetry/GrpcObservabilityDemo.Server/obj/Debug/net10.0/GrpcObservabilityDemo.Server.sourcelink.json

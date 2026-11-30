@@ -18,7 +18,7 @@ var selectedProduct = await client.GetProductAsync(new GetProductRequest { Id = 
 Console.WriteLine("\nProduct with ID 1:");
 PrintProduct(selectedProduct);
 
-const int invalidProductId = 999;
+const int invalidProductId = 99;
 try
 {
     await client.GetProductAsync(new GetProductRequest { Id = invalidProductId });
